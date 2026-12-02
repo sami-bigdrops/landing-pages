@@ -25,7 +25,7 @@ export const PARTNERS_CONTENT = {
     { alt: "Partner 2", src: "/partner-2.svg", className: "w-30 md:w-25 lg:w-33 xl:w-46 overflow-hidden object-contain" },
     { alt: "Partner 3", src: "/partner-3.svg", className: "w-30 md:w-25 lg:w-33 xl:w-46 overflow-hidden object-contain" },
     { alt: "Partner 4", src: "/partner-4.svg", className: "w-16 md:w-15 lg:w-14 xl:w-19 overflow-hidden object-contain" },
-    { alt: "USAA", src: "/partner-5.svg", className: "w-30 md:w-25 lg:w-33 xl:w-46 overflow-hidden object-contain" },
+    { alt: "USAA", src: "/USAA-logo.png", className: "h-8 md:h-9 lg:h-10 xl:h-12 w-auto max-w-[140px] xl:max-w-[180px] overflow-hidden object-contain" },
     { alt: "Partner 6", src: "/partner-6.svg", className: "w-28 md:w-28 lg:w-25 xl:w-30 overflow-hidden object-contain" },
   ],
 } as const

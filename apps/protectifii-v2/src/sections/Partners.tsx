@@ -1,31 +1,48 @@
 import React from 'react'
 import Image from 'next/image'
 
-// Move partner data outside component to prevent recreation on each render
 const partner = [
     {
         name: 'Nationwide',
-        image: '/nationwide.svg'
+        image: '/nationwide.svg',
+        className: 'w-40 h-40 object-contain',
+        width: 160,
+        height: 160,
     },
     {
         name: 'Allstate',
-        image: '/partner-2.svg'
+        image: '/partner-2.svg',
+        className: 'w-40 h-40 object-contain',
+        width: 160,
+        height: 160,
     },
     {
         name: 'Liberty Mutual Insurance',
-        image: '/partner-3.svg'
+        image: '/partner-3.svg',
+        className: 'w-40 h-40 object-contain',
+        width: 160,
+        height: 160,
     },
     {
         name: 'USAA',
-        image: '/USAA.svg'
+        image: '/USAA-logo.png',
+        className: 'h-10 w-auto max-w-[160px] object-contain',
+        width: 160,
+        height: 40,
     },
     {
         name: 'Root Insurance',
-        image: '/partner-5.svg'
+        image: '/partner-5.svg',
+        className: 'w-40 h-40 object-contain',
+        width: 160,
+        height: 160,
     },
     {
         name: 'The General',
-        image: '/partner-6.svg'
+        image: '/partner-6.svg',
+        className: 'w-40 h-40 object-contain',
+        width: 160,
+        height: 160,
     }
 ]
 
@@ -41,9 +58,9 @@ const Partners = () => {
                     <Image 
                         src={partner.image} 
                         alt={partner.name} 
-                        width={50} 
-                        height={50} 
-                        className='w-40 h-40 object-contain'
+                        width={partner.width} 
+                        height={partner.height} 
+                        className={partner.className}
                         loading="lazy"
                     />
                 </div>
