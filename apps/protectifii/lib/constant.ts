@@ -33,7 +33,7 @@ export const PARTNERS_CONTENT = {
   
 
   partners: [
-    { alt: "usaa", src: "/USAA-logo.png", className: "h-8 md:h-9 lg:h-10 xl:h-12 w-auto max-w-[140px] xl:max-w-[180px] overflow-hidden object-contain" },
+    { alt: "usaa", src: "/USAA-logo.png", className: "h-12 md:h-14 lg:h-16 xl:h-18 w-auto max-w-[180px] xl:max-w-[240px] overflow-hidden object-contain" },
     { alt: "nationwide", src: "/partner-1.svg", className: "w-30 md:w-28 lg:w-33 xl:w-46 overflow-hidden object-contain" },
     { alt: "allstate", src: "/partner-2.svg", className: "w-30 md:w-25 lg:w-33 xl:w-46 overflow-hidden object-contain" },
     { alt: "liberty mutual", src: "/partner-3.svg", className: "w-30 md:w-25 lg:w-33 xl:w-46 overflow-hidden object-contain" },
