@@ -16,6 +16,10 @@ const partner = [
         image: '/partner-3.svg'
     },
     {
+        name: 'USAA',
+        image: '/USAA.svg'
+    },
+    {
         name: 'Root Insurance',
         image: '/partner-5.svg'
     },
@@ -31,7 +35,7 @@ const Partners = () => {
         <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
             <h2 className='text-lg font-base text-center'>We Partner With Top Providers</h2>
         </div>
-        <div className='w-full max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5'>
+        <div className='w-full max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6'>
             {partner.map((partner) => (
                 <div key={partner.name} className='flex flex-col items-center justify-center'>
                     <Image 

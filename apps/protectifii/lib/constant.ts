@@ -33,7 +33,7 @@ export const PARTNERS_CONTENT = {
   
 
   partners: [
-    { alt: "progressive", src: "/partner-5.svg", className: "w-30 md:w-25 lg:w-33 xl:w-46 overflow-hidden object-contain" },
+    { alt: "usaa", src: "/USAA.svg", className: "w-20 md:w-18 lg:w-22 xl:w-28 overflow-hidden object-contain" },
     { alt: "nationwide", src: "/partner-1.svg", className: "w-30 md:w-28 lg:w-33 xl:w-46 overflow-hidden object-contain" },
     { alt: "allstate", src: "/partner-2.svg", className: "w-30 md:w-25 lg:w-33 xl:w-46 overflow-hidden object-contain" },
     { alt: "liberty mutual", src: "/partner-3.svg", className: "w-30 md:w-25 lg:w-33 xl:w-46 overflow-hidden object-contain" },
