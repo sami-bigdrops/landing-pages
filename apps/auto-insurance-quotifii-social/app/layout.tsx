@@ -4,6 +4,7 @@ import { Metadata } from "next"
 import "@workspace/ui/globals.css"
 import { Analytics } from "@workspace/ui/components/analytics"
 import { Providers } from "@/components/providers"
+import MetaPixel from "@/components/MetaPixel"
 
 const fontSans = Poppins({
   subsets: ["latin"],
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
     template: "%s | Quotifii",
   },
   description:
-    "`Quotifii provides top-quality auto quotes services across the USA. We offer auto quotes, and outstanding customer care to help homeowners enhance comfort, value, and curb appeal.",
+    "Compare auto insurance quotes online with Quotifii. Enter your ZIP code to see personalized rate options from top carriers across the USA.",
   icons: {
     icon: [
       { url: "/favicon.png", type: "image/png" },
@@ -73,6 +74,7 @@ export default function RootLayout({
         className={`${fontSans.variable} ${fontSans.className} antialiased overflow-x-hidden overflow-y-auto`}
       >
         <Providers>{children}</Providers>
+        <MetaPixel />
         <Analytics />
       </body>
     </html>

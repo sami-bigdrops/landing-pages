@@ -7,12 +7,13 @@ import { Button } from "@workspace/ui/components/button";
 import { useState, useEffect } from "react";
 import {
   useUtmParams,
-  setCookie,
   getCookie,
   QUOTIFII_EXTENDED_UTM_OPTIONS,
 } from "@workspace/lp-core";
 import { track } from "@vercel/analytics";
 import { ArrowRight } from "lucide-react";
+import { trackCustom } from "@/lib/metaPixel";
+import { setQuotifiiCookie } from "@/lib/quotifii-cookies";
 
 const ZIP_COOKIE_NAME = "zipCode";
 const ZIP_COOKIE_DAYS = 30;
@@ -51,7 +52,7 @@ export default function Options() {
       return;
     }
 
-    setCookie(ZIP_COOKIE_NAME, trimmed, ZIP_COOKIE_DAYS);
+    setQuotifiiCookie(ZIP_COOKIE_NAME, trimmed, ZIP_COOKIE_DAYS);
 
     const utmSource = getCookie("subid1") || "";
     const utmId = getCookie("subid2") || "";
@@ -74,7 +75,8 @@ export default function Options() {
 
     const redirectUrl = `${REDIRECT_BASE_URL}/form?${params.toString()}`;
 
-    track("zip_submission", { state: cityName || undefined, zip_code: trimmed });
+    track("zip_submission", { state: cityName || undefined });
+    trackCustom("ZipSubmitted");
 
     setIsRedirecting(true);
     window.location.href = redirectUrl;

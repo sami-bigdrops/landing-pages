@@ -118,6 +118,7 @@ export const FOOTER_CONTENT = {
   links: [
     { text: "Privacy Policy", href: "/privacy-policy" },
     { text: "Terms of Use", href: "/terms-of-use" },
+    { text: "Do Not Sell or Share", href: "/do-not-sell" },
     { text: "Contact ", href: "/contact" },
   ],
 
