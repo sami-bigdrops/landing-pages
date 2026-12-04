@@ -1,4 +1,6 @@
 {
-  "extends": "@workspace/typescript-config/base.json"
+  "extends": "@workspace/typescript-config/base.json",
+  "include": [],
+  "exclude": ["node_modules", "apps", "packages"],
+  "files": []
 }
-
