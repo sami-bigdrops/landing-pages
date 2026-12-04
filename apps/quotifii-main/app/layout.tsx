@@ -4,6 +4,7 @@ import { Poppins } from "next/font/google"
 import "@workspace/ui/globals.css"
 import { Analytics } from "@workspace/ui/components/analytics"
 import { Providers } from "@/components/providers"
+import MetaPixel from "@/components/MetaPixel"
 import {
   DEFAULT_DESCRIPTION,
   HOME_TITLE,
@@ -115,6 +116,7 @@ export default function RootLayout({
         className={`${fontSans.variable} ${fontSans.className} antialiased overflow-x-hidden overflow-y-auto`}
       >
         <Providers>{children}</Providers>
+        <MetaPixel />
         <Analytics />
       </body>
     </html>

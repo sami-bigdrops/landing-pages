@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import {
   useUtmParams,
-  setCookie,
   getCookie,
   QUOTIFII_EXTENDED_UTM_OPTIONS,
 } from "@workspace/lp-core";
@@ -12,6 +11,8 @@ import { ZipCodeInput } from "@workspace/ui/components/zip-code-input";
 import { Button } from "@workspace/ui/components/button";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
+import { trackCustom } from "@/lib/metaPixel";
+import { setQuotifiiCookie } from "@/lib/quotifii-cookies";
 
 const ZIP_COOKIE_NAME = "zipCode";
 const ZIP_COOKIE_DAYS = 30;
@@ -52,7 +53,7 @@ export default function Hero() {
       return;
     }
 
-    setCookie(ZIP_COOKIE_NAME, trimmed, ZIP_COOKIE_DAYS);
+    setQuotifiiCookie(ZIP_COOKIE_NAME, trimmed, ZIP_COOKIE_DAYS);
 
     const utmSource = getCookie("subid1") || "";
     const utmId = getCookie("subid2") || "";
@@ -66,14 +67,15 @@ export default function Hero() {
     params.set("uid", utmId);
     params.set("sid", utmSource);
     params.set("sub1", utmS1);
-    params.set("zip", trimmed);
     if (utmMedium) params.set("utm_medium", utmMedium);
     if (utmTerm) params.set("utm_term", utmTerm);
     if (utmCampaign) params.set("utm_campaign", utmCampaign);
 
-    const redirectUrl = `${BASE_URL}/?${params.toString()}`;
+    const query = params.toString();
+    const redirectUrl = query ? `${BASE_URL}/?${query}` : `${BASE_URL}/`;
 
-    track("zip_submission", { state: cityName || undefined, zip_code: trimmed });
+    track("zip_submission", { state: cityName || undefined });
+    trackCustom("ZipSubmitted");
 
     setIsRedirecting(true);
     window.location.href = redirectUrl;
