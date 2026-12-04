@@ -9,6 +9,31 @@ import { TrustedForm, useUtmParams, getCookie } from "@workspace/lp-core";
 import { AnnualIncomeInput } from "./_components/AnnualIncomeInput";
 import PartnersModal from "./_components/PartnersModal";
 
+interface GooglePlacesAutocompleteInstance {
+  getPlace: () => {
+    address_components?: Array<{ long_name: string; short_name: string; types: string[] }>;
+    formatted_address?: string;
+  };
+  addListener: (event: string, fn: () => void) => void;
+}
+
+type GoogleMapsWindow = Window & {
+  google?: {
+    maps: {
+      places: {
+        Autocomplete: new (
+          input: HTMLInputElement,
+          opts?: {
+            types?: string[];
+            componentRestrictions?: { country: string | string[] };
+            fields?: string[];
+          }
+        ) => GooglePlacesAutocompleteInstance;
+      };
+    };
+  };
+};
+
 const ZIP_COOKIE_NAME = "zipCode";
 const FORM_DRAFT_KEY = "govt-mortgage-options-v2:form-draft:v11";
 
@@ -543,13 +568,14 @@ function RefinanceForm() {
   const [draftReady, setDraftReady] = useState(false);
 
   const addressInputRef = useRef<HTMLInputElement>(null);
-  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
+  const autocompleteRef = useRef<GooglePlacesAutocompleteInstance | null>(null);
 
   const initAutocomplete = useCallback(() => {
     if (!addressInputRef.current || autocompleteRef.current) return;
-    if (typeof google === "undefined" || !google.maps?.places) return;
+    const maps = (window as GoogleMapsWindow).google?.maps;
+    if (!maps?.places) return;
 
-    autocompleteRef.current = new google.maps.places.Autocomplete(addressInputRef.current, {
+    autocompleteRef.current = new maps.places.Autocomplete(addressInputRef.current, {
       types: ["address"],
       componentRestrictions: { country: "us" },
       fields: ["address_components", "formatted_address"],
