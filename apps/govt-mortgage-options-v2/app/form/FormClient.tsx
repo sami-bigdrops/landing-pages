@@ -228,6 +228,28 @@ function checkPhoneValidity(digits: string): string {
   return "";
 }
 
+const JORNAYA_LEADID_RE =
+  /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/i;
+
+async function readJornayaLeadId(): Promise<string> {
+  const read = () =>
+    (document.getElementById("leadid_token") as HTMLInputElement | null)?.value?.trim() || "";
+
+  let value = read();
+  if (!value) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    value = read();
+  }
+
+  if (!value) {
+    console.warn("[Jornaya] leadid_token was empty at submit after retry");
+  } else if (!JORNAYA_LEADID_RE.test(value)) {
+    console.warn("[Jornaya] leadid_token has unexpected format:", value);
+  }
+
+  return value;
+}
+
 // ── Google Places dropdown global styles ───────────────────────────────────
 const PLACES_STYLES = `
   .pac-container {
@@ -516,6 +538,7 @@ function RefinanceForm() {
   const currentStepRef = useRef(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPartnerModalOpen, setIsPartnerModalOpen] = useState(false);
+  const [tcpaConsent, setTcpaConsent] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [draftReady, setDraftReady] = useState(false);
 
@@ -643,6 +666,7 @@ function RefinanceForm() {
           (document.getElementById("xxTrustedFormCertUrl_0") as HTMLInputElement)?.value ||
           (document.querySelector('input[name="xxTrustedFormCertUrl"]') as HTMLInputElement)?.value
         );
+        const jornayaLeadId = await readJornayaLeadId();
         const payload = {
           PRODUCT: "PP_REFI",
           PROP_ZIP: fd.PROP_ZIP, 
@@ -675,6 +699,7 @@ function RefinanceForm() {
           ZIP: fd.ZIP, 
           PRI_PHON: fd.PRI_PHON.replace(/\D/g, ""),
           trustedformCertUrl: certEl || "",
+          jornayaLeadId,
         };
         const res = await fetch("/api/submit-refinance", {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -725,6 +750,7 @@ function RefinanceForm() {
     <div className="w-full max-w-2xl mx-auto">
       <form onSubmit={(e) => e.preventDefault()} className="rounded-lg bg-white border border-gray-200 shadow-sm p-6 md:p-8">
         <TrustedForm />
+        <input id="leadid_token" name="universal_leadid" type="hidden" defaultValue="" />
 
         {/* ── 1 · PROP_DESC (auto-advance) ── */}
         {currentStep === 1 && (
@@ -1017,7 +1043,102 @@ function RefinanceForm() {
         )}
 
         {/* ── Navigation ── */}
-        <div className="mt-8">
+        <div className="mt-8 space-y-4">
+          {isLastStep && (
+            tcpaConsent ? (
+              <label className="flex items-start gap-3 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  id="leadid_tcpa_disclosure"
+                  checked={tcpaConsent}
+                  onChange={(e) => setTcpaConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-[#249E45] focus:ring-[#249E45]"
+                />
+                <span className="space-y-2">
+                  <span className="block text-xs leading-relaxed text-gray-600 font-inter">
+                    I agree that all details submitted are correct and I agree with the{" "}
+                    <a
+                      href="/privacy-policy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline hover:text-gray-800"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      Privacy Policy
+                    </a>
+                    {" "}and{" "}
+                    <a
+                      href="/terms-of-use"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline hover:text-gray-800"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      Terms of Use
+                    </a>
+                    .
+                  </span>
+                  <span className="block text-[10px] leading-relaxed text-gray-400 font-inter">
+                    By clicking &quot;Submit Details,&quot; I electronically sign and agree that GovMortgageOptions.com may collect, use, and share my information, including my self-reported credit information, with its{" "}
+                    <button
+                      type="button"
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsPartnerModalOpen(true); }}
+                      className="underline hover:text-gray-600"
+                    >
+                      Partners
+                    </button>
+                    {" "}to provide information about mortgage, home equity, refinancing, insurance, and other financial products and services. I provide my prior express written consent for GovMortgageOptions.com and the specifically identified{" "}
+                    <button
+                      type="button"
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsPartnerModalOpen(true); }}
+                      className="underline hover:text-gray-600"
+                    >
+                      Partners
+                    </button>
+                    {" "}to contact me at the telephone number provided regarding these products and services, including through automated dialing systems, prerecorded or artificial voice calls, and SMS/text messages, even if my number is listed on a Do Not Call registry. Consent is not a condition of purchasing any product or service. I agree to the{" "}
+                    <a href="/terms-of-use" target="_blank" rel="noopener noreferrer" className="underline hover:text-gray-600" onClick={(e) => e.stopPropagation()}>Terms of Use</a>
+                    {" "}and{" "}
+                    <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline hover:text-gray-600" onClick={(e) => e.stopPropagation()}>Privacy Policy</a>
+                    . I may revoke consent at any time by emailing{" "}
+                    <a href="mailto:consent@govmortgageoptions.com" className="underline hover:text-gray-600" onClick={(e) => e.stopPropagation()}>consent@govmortgageoptions.com</a>
+                    {" "}or replying STOP to a text message.
+                  </span>
+                </span>
+              </label>
+            ) : (
+              <label className="flex items-start gap-3 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={tcpaConsent}
+                  onChange={(e) => setTcpaConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-[#249E45] focus:ring-[#249E45]"
+                />
+                <span className="text-xs leading-relaxed text-gray-600 font-inter">
+                  I agree that all details submitted are correct and I agree with the{" "}
+                  <a
+                    href="/privacy-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-gray-800"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    Privacy Policy
+                  </a>
+                  {" "}and{" "}
+                  <a
+                    href="/terms-of-use"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-gray-800"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    Terms of Use
+                  </a>
+                  .
+                </span>
+              </label>
+            )
+          )}
           <button
             type="button" onClick={handleNext}
             disabled={isSubmitting || !isStepValid()}
@@ -1031,6 +1152,24 @@ function RefinanceForm() {
           </button>
         </div>
       </form>
+
+      <Script id="LeadiDscript" strategy="afterInteractive">
+        {`(function() {
+  var s = document.createElement('script');
+  s.id = 'LeadiDscript_campaign';
+  s.type = 'text/javascript';
+  s.async = true;
+  s.src = '//create.lidstatic.com/campaign/78dd27b0-3349-c992-2f0a-30dfeea6a2ed.js?snippet_version=2';
+  var LeadiDscript = document.getElementById('LeadiDscript');
+  LeadiDscript.parentNode.insertBefore(s, LeadiDscript);
+})();`}
+      </Script>
+      <noscript>
+        <img
+          src="//create.leadid.com/noscript.gif?lac=CF5D59E6-FDC7-2498-A870-F37477C006B8&lck=78dd27b0-3349-c992-2f0a-30dfeea6a2ed&snippet_version=2"
+          alt=""
+        />
+      </noscript>
 
       {currentStep === 8 && (
         <p className="text-[10px] leading-relaxed text-gray-400 font-inter mt-4 px-1">
@@ -1046,8 +1185,9 @@ function RefinanceForm() {
         </p>
       )}
 
-      {isLastStep && (
-        <p className="text-[10px] leading-relaxed text-gray-400 font-inter mt-4 px-1">
+      {isLastStep && !tcpaConsent && (
+        <label className="block text-[10px] leading-relaxed text-gray-400 font-inter mt-4 px-1">
+          <input type="hidden" id="leadid_tcpa_disclosure" />
           By clicking &quot;Submit Details,&quot; I electronically sign and agree that GovMortgageOptions.com may collect, use, and share my information, including my self-reported credit information, with its{" "}
           <button
             type="button"
@@ -1071,7 +1211,7 @@ function RefinanceForm() {
           . I may revoke consent at any time by emailing{" "}
           <a href="mailto:consent@govmortgageoptions.com" className="underline hover:text-gray-600">consent@govmortgageoptions.com</a>
           {" "}or replying STOP to a text message.
-        </p>
+        </label>
       )}
 
       <PartnersModal

@@ -33,6 +33,7 @@ type RefinanceSubmitBody = {
   ZIP?: string
   PRI_PHON?: string
   trustedformCertUrl?: string
+  jornayaLeadId?: string
 }
 
 function normalizePhone(value: unknown): string {
@@ -81,6 +82,7 @@ function buildLeadPayload(body: RefinanceSubmitBody, ip: string, request: NextRe
     user_agent: request.headers.get("user-agent") ?? "",
     landing_page_url: request.headers.get("referer") ?? "",
     trustedform_cert_url: String(body.trustedformCertUrl ?? "").trim(),
+    jornaya_leadid: String(body.jornayaLeadId ?? "").trim(),
     tcpa_text: FORM_TCPA_TEXT,
 
     ltv,
