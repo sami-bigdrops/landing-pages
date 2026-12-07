@@ -10,6 +10,11 @@ export const HERO_CONTENT = {
   
 } as const
 
+export const SOCIAL_PROOF = {
+  count: "1,635",
+  message: "drivers matched with an insurer in the last hour.",
+} as const
+
 export const PARTNERS_CONTENT = {
   header: "We partner with top providers",
 
