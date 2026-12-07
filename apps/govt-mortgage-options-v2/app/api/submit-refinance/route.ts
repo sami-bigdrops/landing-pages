@@ -40,18 +40,24 @@ function normalizePhone(value: unknown): string {
   return String(value ?? "").replace(/\D/g, "")
 }
 
-/** Lead Prosper accepts Excellent / Good / Fair only (never Poor). */
+/** Lead Prosper CRED_GRADE allowed values: Excellent | Good | Fair (never Poor / never score bands). */
 function mapCredGradeForLeadProsper(raw: unknown): string {
-  const range = String(raw ?? "").trim()
-  if (!range) return ""
+  const value = String(raw ?? "").trim()
+  if (!value) return ""
 
-  let category = "Fair"
-  if (["780+", "760-779", "740-759", "720-739"].includes(range)) category = "Excellent"
-  else if (["700-719", "680-699"].includes(range)) category = "Good"
-  else if (["660-679", "640-659", "620-639", "580-619"].includes(range)) category = "Fair"
-  else if (/^Excellent|^Good|^Fair/i.test(range)) return range
+  // Already a category (with or without score suffix)
+  const categoryMatch = value.match(/^(Excellent|Good|Fair|Poor)/i)
+  if (categoryMatch) {
+    const cat = categoryMatch[1]![0]!.toUpperCase() + categoryMatch[1]!.slice(1).toLowerCase()
+    return cat === "Poor" ? "Fair" : cat
+  }
 
-  return `${category}(${range})`
+  // UI score-band values
+  if (["780+", "760-779", "740-759", "720-739"].includes(value)) return "Excellent"
+  if (["700-719", "680-699"].includes(value)) return "Good"
+  if (["660-679", "640-659", "620-639", "580-619"].includes(value)) return "Fair"
+
+  return "Fair"
 }
 
 /** LTV (%) = (loan amount / property value) × 100 */
