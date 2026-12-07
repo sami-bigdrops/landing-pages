@@ -7,6 +7,7 @@ import { Loader2, Info } from "lucide-react";
 import { RadioButtonGroup } from "@workspace/ui/components/radio-button-group";
 import { TrustedForm, useUtmParams, getCookie } from "@workspace/lp-core";
 import { AnnualIncomeInput } from "./_components/AnnualIncomeInput";
+import { MortgageBalanceInput } from "./_components/MortgageBalanceInput";
 import PartnersModal from "./_components/PartnersModal";
 
 interface GooglePlacesAutocompleteInstance {
@@ -35,9 +36,9 @@ type GoogleMapsWindow = Window & {
 };
 
 const ZIP_COOKIE_NAME = "zipCode";
-const FORM_DRAFT_KEY = "govt-mortgage-options-v2:form-draft:v11";
+const FORM_DRAFT_KEY = "govt-mortgage-options-v2:form-draft:v12";
 
-const TOTAL_STEPS = 9;
+const TOTAL_STEPS = 10;
 
 const ACCENT = "#249E45";
 const ACCENT_BG = "#E8F8EE";
@@ -563,7 +564,6 @@ function RefinanceForm() {
   const currentStepRef = useRef(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPartnerModalOpen, setIsPartnerModalOpen] = useState(false);
-  const [tcpaConsent, setTcpaConsent] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [draftReady, setDraftReady] = useState(false);
 
@@ -641,7 +641,7 @@ function RefinanceForm() {
   }, [currentStep, fd, draftReady]);
 
   useEffect(() => {
-    if (currentStep === 8) {
+    if (currentStep === 9) {
       autocompleteRef.current = null;
       setTimeout(initAutocomplete, 100);
     }
@@ -666,13 +666,14 @@ function RefinanceForm() {
     switch (currentStep) {
       case 1: return fd.PROP_DESC !== "";
       case 2: return fd.PROP_PURP !== "";
-      case 3: return fd.EST_VAL >= 50_000 && fd.BAL_ONE >= 1_000 && fd.BAL_ONE < fd.EST_VAL;
-      case 4: return fd.CRED_GRADE !== "";
-      case 5: return fd.LOAN_PURPOSE !== "";
-      case 6: return fd.ANNUAL_INCOME >= 10_000;
-      case 7: return fd.VA_STATUS !== "";
-      case 8: return fd.ADDRESS.trim() !== "" && fd.CITY.trim() !== "" && fd.STATE !== "" && /^\d{5}$/.test(fd.ZIP);
-      case 9: {
+      case 3: return fd.EST_VAL >= 50_000;
+      case 4: return fd.BAL_ONE >= 0 && fd.BAL_ONE <= fd.EST_VAL;
+      case 5: return fd.CRED_GRADE !== "";
+      case 6: return fd.LOAN_PURPOSE !== "";
+      case 7: return fd.ANNUAL_INCOME >= 10_000;
+      case 8: return fd.VA_STATUS !== "";
+      case 9: return fd.ADDRESS.trim() !== "" && fd.CITY.trim() !== "" && fd.STATE !== "" && /^\d{5}$/.test(fd.ZIP);
+      case 10: {
         const fnOk = fd.FNAME.trim().length >= 2 && /^[A-Za-z\s'.-]+$/.test(fd.FNAME.trim()) && !/^(.)\1+$/.test(fd.FNAME.trim().replace(/\s/g, "")) && !/^(test|fake|asdf|qwerty|xxxx|aaaa|bbbb|cccc|name|user|admin|none|null|n\/a)$/i.test(fd.FNAME.trim());
         const lnOk = fd.LNAME.trim().length >= 2 && /^[A-Za-z\s'.-]+$/.test(fd.LNAME.trim()) && !/^(.)\1+$/.test(fd.LNAME.trim().replace(/\s/g, "")) && !/^(test|fake|asdf|qwerty|xxxx|aaaa|bbbb|cccc|name|user|admin|none|null|n\/a)$/i.test(fd.LNAME.trim());
         return fnOk && lnOk && fd.EMAIL.includes("@") && fd.EMAIL.includes(".") && checkPhoneValidity(fd.PRI_PHON.replace(/\D/g, "")) === "";
@@ -831,7 +832,7 @@ function RefinanceForm() {
           </div>
         )}
 
-        {/* ── 3 · EST_VAL + BAL_ONE ── */}
+        {/* ── 3 · EST_VAL ── */}
         {currentStep === 3 && (
           <div className="space-y-6">
             <div className="space-y-2">
@@ -845,20 +846,14 @@ function RefinanceForm() {
               <input
                 id="estVal"
                 value={formatCurrency(fd.EST_VAL)}
-                onChange={(e) => update({ EST_VAL: parseCurrency(e.target.value) })}
+                onChange={(e) => {
+                  const next = parseCurrency(e.target.value);
+                  update({
+                    EST_VAL: next,
+                    BAL_ONE: Math.min(fd.BAL_ONE, next),
+                  });
+                }}
                 placeholder="$375,000"
-                className={`${INPUT_CLS} h-12`}
-                inputMode="numeric"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="balOne" className={LABEL_CLS}>Estimated Mortgage Balance</label>
-              <input
-                id="balOne"
-                value={formatCurrency(fd.BAL_ONE)}
-                onChange={(e) => update({ BAL_ONE: parseCurrency(e.target.value) })}
-                placeholder="$265,000"
                 className={`${INPUT_CLS} h-12`}
                 inputMode="numeric"
               />
@@ -876,8 +871,27 @@ function RefinanceForm() {
           </div>
         )}
 
-        {/* ── 4 · CRED_GRADE (auto-advance) ── */}
+        {/* ── 4 · BAL_ONE mortgage balance slider ── */}
         {currentStep === 4 && (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <h2 className={STEP_HEADING_CLS}>
+                What&apos;s your estimated primary mortgage balance?
+              </h2>
+              <p className={STEP_SUBTEXT_CLS}>
+                Drag the slider to the amount you still owe on your primary mortgage.
+              </p>
+            </div>
+            <MortgageBalanceInput
+              value={fd.BAL_ONE}
+              onChange={(v) => update({ BAL_ONE: v })}
+              maxValue={fd.EST_VAL}
+            />
+          </div>
+        )}
+
+        {/* ── 5 · CRED_GRADE (auto-advance) ── */}
+        {currentStep === 5 && (
           <div className="space-y-6">
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
@@ -890,7 +904,7 @@ function RefinanceForm() {
               name="credGrade"
               options={CRED_GRADE_OPTS}
               value={fd.CRED_GRADE}
-              onChange={(v) => { update({ CRED_GRADE: v }); autoAdvance(4); }}
+              onChange={(v) => { update({ CRED_GRADE: v }); autoAdvance(5); }}
               type="3"
               layout="row"
               className="!grid grid-cols-2 gap-3"
@@ -902,8 +916,8 @@ function RefinanceForm() {
           </div>
         )}
 
-        {/* ── 5 · loanpurpose ── */}
-        {currentStep === 5 && (
+        {/* ── 6 · loanpurpose ── */}
+        {currentStep === 6 && (
           <div className="space-y-6">
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
@@ -917,7 +931,7 @@ function RefinanceForm() {
               name="loanPurpose"
               options={LOAN_PURPOSE_OPTS}
               value={fd.LOAN_PURPOSE}
-              onChange={(v) => { update({ LOAN_PURPOSE: v }); autoAdvance(5); }}
+              onChange={(v) => { update({ LOAN_PURPOSE: v }); autoAdvance(6); }}
               type="1"
               layout="column"
               optionClassName={RADIO_OPTION_CLS}
@@ -928,8 +942,8 @@ function RefinanceForm() {
           </div>
         )}
 
-        {/* ── 6 · Annual income ── */}
-        {currentStep === 6 && (
+        {/* ── 7 · Annual income ── */}
+        {currentStep === 7 && (
           <div className="space-y-6">
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
@@ -948,8 +962,8 @@ function RefinanceForm() {
           </div>
         )}
 
-        {/* ── 7 · VA / military (auto-advance) ── */}
-        {currentStep === 7 && (
+        {/* ── 8 · VA / military (auto-advance) ── */}
+        {currentStep === 8 && (
           <div className="space-y-6">
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
@@ -960,7 +974,7 @@ function RefinanceForm() {
               name="vaStatus"
               options={YES_NO_OPTS}
               value={fd.VA_STATUS}
-              onChange={(v) => { update({ VA_STATUS: v }); autoAdvance(7); }}
+              onChange={(v) => { update({ VA_STATUS: v }); autoAdvance(8); }}
               type="1"
               layout="column"
               optionClassName={RADIO_OPTION_CLS}
@@ -971,8 +985,8 @@ function RefinanceForm() {
           </div>
         )}
 
-        {/* ── 8 · Address ── */}
-        {currentStep === 8 && (
+        {/* ── 9 · Address ── */}
+        {currentStep === 9 && (
           <div className="space-y-6">
             <style>{PLACES_STYLES}</style>
             <div className="space-y-2">
@@ -1010,8 +1024,8 @@ function RefinanceForm() {
           </div>
         )}
 
-        {/* ── 9 · Contact info ── */}
-        {currentStep === 9 && (
+        {/* ── 10 · Contact info ── */}
+        {currentStep === 10 && (
           <div className="space-y-5">
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>Almost there! Your contact information</h2>
@@ -1069,102 +1083,7 @@ function RefinanceForm() {
         )}
 
         {/* ── Navigation ── */}
-        <div className="mt-8 space-y-4">
-          {isLastStep && (
-            tcpaConsent ? (
-              <label className="flex items-start gap-3 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  id="leadid_tcpa_disclosure"
-                  checked={tcpaConsent}
-                  onChange={(e) => setTcpaConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-[#249E45] focus:ring-[#249E45]"
-                />
-                <span className="space-y-2">
-                  <span className="block text-xs leading-relaxed text-gray-600 font-inter">
-                    I agree that all details submitted are correct and I agree with the{" "}
-                    <a
-                      href="/privacy-policy"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline hover:text-gray-800"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      Privacy Policy
-                    </a>
-                    {" "}and{" "}
-                    <a
-                      href="/terms-of-use"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline hover:text-gray-800"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      Terms of Use
-                    </a>
-                    .
-                  </span>
-                  <span className="block text-[10px] leading-relaxed text-gray-400 font-inter">
-                    By clicking &quot;Submit Details,&quot; I electronically sign and agree that GovMortgageOptions.com may collect, use, and share my information, including my self-reported credit information, with its{" "}
-                    <button
-                      type="button"
-                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsPartnerModalOpen(true); }}
-                      className="underline hover:text-gray-600"
-                    >
-                      Partners
-                    </button>
-                    {" "}to provide information about mortgage, home equity, refinancing, insurance, and other financial products and services. I provide my prior express written consent for GovMortgageOptions.com and the specifically identified{" "}
-                    <button
-                      type="button"
-                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsPartnerModalOpen(true); }}
-                      className="underline hover:text-gray-600"
-                    >
-                      Partners
-                    </button>
-                    {" "}to contact me at the telephone number provided regarding these products and services, including through automated dialing systems, prerecorded or artificial voice calls, and SMS/text messages, even if my number is listed on a Do Not Call registry. Consent is not a condition of purchasing any product or service. I agree to the{" "}
-                    <a href="/terms-of-use" target="_blank" rel="noopener noreferrer" className="underline hover:text-gray-600" onClick={(e) => e.stopPropagation()}>Terms of Use</a>
-                    {" "}and{" "}
-                    <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline hover:text-gray-600" onClick={(e) => e.stopPropagation()}>Privacy Policy</a>
-                    . I may revoke consent at any time by emailing{" "}
-                    <a href="mailto:consent@govmortgageoptions.com" className="underline hover:text-gray-600" onClick={(e) => e.stopPropagation()}>consent@govmortgageoptions.com</a>
-                    {" "}or replying STOP to a text message.
-                  </span>
-                </span>
-              </label>
-            ) : (
-              <label className="flex items-start gap-3 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={tcpaConsent}
-                  onChange={(e) => setTcpaConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-[#249E45] focus:ring-[#249E45]"
-                />
-                <span className="text-xs leading-relaxed text-gray-600 font-inter">
-                  I agree that all details submitted are correct and I agree with the{" "}
-                  <a
-                    href="/privacy-policy"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline hover:text-gray-800"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    Privacy Policy
-                  </a>
-                  {" "}and{" "}
-                  <a
-                    href="/terms-of-use"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline hover:text-gray-800"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    Terms of Use
-                  </a>
-                  .
-                </span>
-              </label>
-            )
-          )}
+        <div className="mt-8">
           <button
             type="button" onClick={handleNext}
             disabled={isSubmitting || !isStepValid()}
@@ -1197,7 +1116,7 @@ function RefinanceForm() {
         />
       </noscript>
 
-      {currentStep === 8 && (
+      {currentStep === 9 && (
         <p className="text-[10px] leading-relaxed text-gray-400 font-inter mt-4 px-1">
         By clicking &quot;Continue&quot; above, I authorize GovMortgageOptions.com &{" "}
         <button
@@ -1211,7 +1130,7 @@ function RefinanceForm() {
         </p>
       )}
 
-      {isLastStep && !tcpaConsent && (
+      {isLastStep && (
         <label className="block text-[10px] leading-relaxed text-gray-400 font-inter mt-4 px-1">
           <input type="hidden" id="leadid_tcpa_disclosure" />
           By clicking &quot;Submit Details,&quot; I electronically sign and agree that GovMortgageOptions.com may collect, use, and share my information, including my self-reported credit information, with its{" "}

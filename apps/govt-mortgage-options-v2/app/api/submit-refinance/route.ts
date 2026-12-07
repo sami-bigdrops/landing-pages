@@ -86,6 +86,7 @@ function buildLeadPayload(body: RefinanceSubmitBody, ip: string, request: NextRe
     tcpa_text: FORM_TCPA_TEXT,
 
     ltv,
+    balance: mortgageBalance,
     loanamount: loanAmount,
     CRED_GRADE: String(body.CRED_GRADE ?? "").trim(),
     loanpurpose: String(body.loanpurpose ?? "").trim(),
