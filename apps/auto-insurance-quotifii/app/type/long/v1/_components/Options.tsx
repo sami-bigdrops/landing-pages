@@ -8,7 +8,6 @@ import { useState, useEffect } from "react";
 import { setCookie, getCookie } from "@workspace/lp-core";
 import { track } from "@vercel/analytics";
 import { ArrowRight } from "lucide-react";
-import MatchedDriversProof from "@/app/_components/MatchedDriversProof";
 
 const ZIP_COOKIE_NAME = "zipCode";
 const ZIP_COOKIE_DAYS = 30;
@@ -193,8 +192,6 @@ export default function Options() {
                     </Button>
                   </form>
                 </div>
-
-            <MatchedDriversProof className="pt-1" />
           </div>
         </div>
       </div>

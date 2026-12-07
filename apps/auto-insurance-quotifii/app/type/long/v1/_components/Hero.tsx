@@ -12,7 +12,6 @@ import { ZipCodeInput } from "@workspace/ui/components/zip-code-input";
 import { Button } from "@workspace/ui/components/button";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-import MatchedDriversProof from "@/app/_components/MatchedDriversProof";
 
 const ZIP_COOKIE_NAME = "zipCode";
 const ZIP_COOKIE_DAYS = 30;
@@ -206,8 +205,6 @@ export default function Hero() {
                     </Button>
                   </form>
                 </div>
-
-                <MatchedDriversProof className="pt-1" />
               </div>
             </div>
 
