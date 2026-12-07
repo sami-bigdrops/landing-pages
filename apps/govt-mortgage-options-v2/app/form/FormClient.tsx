@@ -48,7 +48,6 @@ const INPUT_CLS =
 const LABEL_CLS = "text-sm font-medium text-gray-600 font-inter";
 const STEP_HEADING_CLS = "text-xl md:text-2xl font-extrabold text-[#1C2833] font-inter leading-snug";
 const STEP_LEAD_CLS = "text-sm md:text-base text-gray-500 font-inter leading-relaxed";
-const STEP_SUBTEXT_CLS = "text-sm text-gray-500 font-inter leading-relaxed";
 const ERROR_TEXT_CLS = "text-xs text-red-500 mt-1";
 const RADIO_OPTION_CLS = "hover:!bg-[#E8F8EE] hover:!border-[#249E45]";
 const RADIO_SELECTED_BG = ACCENT_BG;
@@ -204,14 +203,6 @@ const YES_NO_OPTS = [
   { value: "NO", label: "No" },
   { value: "YES", label: "Yes" },
 ];
-
-function mapCredGradeToApi(range: string): string {
-  let category = "Poor";
-  if (["780+", "760-779", "740-759", "720-739"].includes(range)) category = "Excellent";
-  else if (["700-719", "680-699"].includes(range)) category = "Good";
-  else if (["660-679", "640-659"].includes(range)) category = "Fair";
-  return `${category}(${range})`;
-}
 
 const CRED_OPTION_CLS =
   "justify-center text-center hover:!bg-[#E8F8EE] hover:!border-[#249E45] text-[#1E3A8A]";
@@ -699,7 +690,8 @@ function RefinanceForm() {
           PROP_ZIP: fd.PROP_ZIP, 
           PROP_DESC: fd.PROP_DESC, 
           PROP_PURP: fd.PROP_PURP || "PRIMARY",
-          CRED_GRADE: mapCredGradeToApi(fd.CRED_GRADE),
+          CRED_GRADE: fd.CRED_GRADE,
+
           loanpurpose: fd.LOAN_PURPOSE,
           ANNUAL_INCOME: fd.ANNUAL_INCOME,
           EST_VAL: fd.EST_VAL, 
@@ -813,9 +805,6 @@ function RefinanceForm() {
               <h2 className={STEP_HEADING_CLS}>
                 How are you using this property?
               </h2>
-              <p className={STEP_SUBTEXT_CLS}>
-                How you use the home can affect the lenders and rates you see.
-              </p>
             </div>
             <RadioButtonGroup
               name="propPurp"
@@ -837,9 +826,6 @@ function RefinanceForm() {
           <div className="space-y-6">
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>Confirm your property details</h2>
-              <p className={STEP_SUBTEXT_CLS}>
-                Estimates are fine — we use them to match available rates.
-              </p>
             </div>
             <div className="space-y-1.5">
               <label htmlFor="estVal" className={LABEL_CLS}>Estimated Property Value</label>
@@ -878,9 +864,6 @@ function RefinanceForm() {
               <h2 className={STEP_HEADING_CLS}>
                 What&apos;s your estimated primary mortgage balance?
               </h2>
-              <p className={STEP_SUBTEXT_CLS}>
-                Drag the slider to the amount you still owe on your primary mortgage.
-              </p>
             </div>
             <MortgageBalanceInput
               value={fd.BAL_ONE}
@@ -898,7 +881,6 @@ function RefinanceForm() {
                 How would you rate your credit?
                 <InfoTip text="Choose your best estimate. We will not run a credit check on this step." />
               </h2>
-              <p className={STEP_SUBTEXT_CLS}>This helps us find the best rates for your situation.</p>
             </div>
             <RadioButtonGroup
               name="credGrade"
@@ -923,9 +905,6 @@ function RefinanceForm() {
               <h2 className={STEP_HEADING_CLS}>
                 How are you going to use the money?
               </h2>
-              <p className={STEP_SUBTEXT_CLS}>
-                Select the option that best matches your goal.
-              </p>
             </div>
             <RadioButtonGroup
               name="loanPurpose"
@@ -949,9 +928,6 @@ function RefinanceForm() {
               <h2 className={STEP_HEADING_CLS}>
                 What is your annual income?
               </h2>
-              <p className={STEP_SUBTEXT_CLS}>
-                Include wages, bonuses, and other regular income before taxes.
-              </p>
             </div>
             <AnnualIncomeInput
               value={fd.ANNUAL_INCOME}
@@ -991,9 +967,6 @@ function RefinanceForm() {
             <style>{PLACES_STYLES}</style>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>Your address</h2>
-              <p className={STEP_SUBTEXT_CLS}>
-                Enter the property address for this refinance.
-              </p>
             </div>
             <div className="space-y-1.5">
               <label htmlFor="address" className={LABEL_CLS}>Street Address</label>
@@ -1029,9 +1002,6 @@ function RefinanceForm() {
           <div className="space-y-5">
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>Almost there! Your contact information</h2>
-              <p className={STEP_SUBTEXT_CLS}>
-                We&apos;ll use this to send your personalized rate options.
-              </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">

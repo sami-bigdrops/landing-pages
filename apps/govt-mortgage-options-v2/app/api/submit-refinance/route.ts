@@ -40,6 +40,20 @@ function normalizePhone(value: unknown): string {
   return String(value ?? "").replace(/\D/g, "")
 }
 
+/** Lead Prosper accepts Excellent / Good / Fair only (never Poor). */
+function mapCredGradeForLeadProsper(raw: unknown): string {
+  const range = String(raw ?? "").trim()
+  if (!range) return ""
+
+  let category = "Fair"
+  if (["780+", "760-779", "740-759", "720-739"].includes(range)) category = "Excellent"
+  else if (["700-719", "680-699"].includes(range)) category = "Good"
+  else if (["660-679", "640-659", "620-639", "580-619"].includes(range)) category = "Fair"
+  else if (/^Excellent|^Good|^Fair/i.test(range)) return range
+
+  return `${category}(${range})`
+}
+
 /** LTV (%) = (loan amount / property value) × 100 */
 function calculateLtv(loanAmount: number, propertyValue: number): number {
   if (!Number.isFinite(loanAmount) || !Number.isFinite(propertyValue) || propertyValue <= 0) {
@@ -88,7 +102,7 @@ function buildLeadPayload(body: RefinanceSubmitBody, ip: string, request: NextRe
     ltv,
     balance: mortgageBalance,
     loanamount: loanAmount,
-    CRED_GRADE: String(body.CRED_GRADE ?? "").trim(),
+    CRED_GRADE: mapCredGradeForLeadProsper(body.CRED_GRADE),
     loanpurpose: String(body.loanpurpose ?? "").trim(),
     PropertyValue: String(propertyValue),
     PropertyType: String(body.PROP_DESC ?? "").trim(),
