@@ -4,6 +4,7 @@ import { Metadata } from "next"
 import "@workspace/ui/globals.css"
 import { Analytics } from "@workspace/ui/components/analytics"
 import { Providers } from "@/components/providers"
+import MockWebsiteDialog from "@/app/_components/MockWebsiteDialog"
 
 const fontSans = Inter({
   subsets: ["latin"],
@@ -39,6 +40,7 @@ export default function RootLayout({
       <body
         className={`${fontSans.variable} ${fontSans.className} antialiased overflow-x-hidden overflow-y-auto`}
       >
+        <MockWebsiteDialog />
         <Providers>{children}</Providers>
         <Analytics />
       </body>
