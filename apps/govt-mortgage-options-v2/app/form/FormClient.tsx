@@ -6,6 +6,7 @@ import Script from "next/script";
 import { Loader2, Info } from "lucide-react";
 import { RadioButtonGroup } from "@workspace/ui/components/radio-button-group";
 import { TrustedForm, useUtmParams, getCookie } from "@workspace/lp-core";
+import { FORM_TCPA_TEXT } from "@/lib/constant";
 import { AnnualIncomeInput } from "./_components/AnnualIncomeInput";
 import { MortgageBalanceInput } from "./_components/MortgageBalanceInput";
 import PartnersModal from "./_components/PartnersModal";
@@ -245,17 +246,34 @@ function checkPhoneValidity(digits: string): string {
   return "";
 }
 
+const JORNAYA_ACCOUNT_ID = "CF5D59E6-FDC7-2498-A870-F37477C006B8";
+const JORNAYA_CAMPAIGN_ID = "78DD27B0-3349-C992-2F0A-30DFEEA6A2ED";
+const JORNAYA_COOKIE_NAME = `leadid_token-${JORNAYA_ACCOUNT_ID}-${JORNAYA_CAMPAIGN_ID}`;
 const JORNAYA_LEADID_RE =
   /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/i;
 
-async function readJornayaLeadId(): Promise<string> {
-  const read = () =>
-    (document.getElementById("leadid_token") as HTMLInputElement | null)?.value?.trim() || "";
+function readJornayaCookie(): string {
+  if (typeof document === "undefined") return "";
+  const parts = document.cookie.split(";").map((p) => p.trim());
+  const match = parts.find((p) => p.toLowerCase().startsWith(`${JORNAYA_COOKIE_NAME.toLowerCase()}=`));
+  if (!match) return "";
+  return decodeURIComponent(match.slice(match.indexOf("=") + 1)).trim();
+}
 
-  let value = read();
+function readJornayaLeadIdSync(): string {
+  const fromInput =
+    (document.getElementById("leadid_token") as HTMLInputElement | null)?.value?.trim() || "";
+  if (fromInput) return fromInput;
+  return readJornayaCookie();
+}
+
+async function readJornayaLeadId(): Promise<string> {
+  let value = readJornayaLeadIdSync();
   if (!value) {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    value = read();
+    for (let i = 0; i < 6 && !value; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      value = readJornayaLeadIdSync();
+    }
   }
 
   if (!value) {
@@ -265,6 +283,44 @@ async function readJornayaLeadId(): Promise<string> {
   }
 
   return value;
+}
+
+function ensureJornayaLeadIdInput(form: HTMLFormElement | null) {
+  let input = document.getElementById("leadid_token") as HTMLInputElement | null;
+  if (!input) {
+    input = document.createElement("input");
+    input.type = "hidden";
+    input.id = "leadid_token";
+    input.name = "universal_leadid";
+    input.value = "";
+    (form ?? document.body).appendChild(input);
+  }
+
+  const fromCookie = readJornayaCookie();
+  if (fromCookie && !input.value) {
+    input.value = fromCookie;
+  }
+
+  return input;
+}
+
+function loadJornayaCampaignScript() {
+  if (document.getElementById("LeadiDscript_campaign")) return;
+
+  let anchor = document.getElementById("LeadiDscript") as HTMLScriptElement | null;
+  if (!anchor) {
+    anchor = document.createElement("script");
+    anchor.id = "LeadiDscript";
+    anchor.type = "text/javascript";
+    document.body.appendChild(anchor);
+  }
+
+  const campaign = document.createElement("script");
+  campaign.id = "LeadiDscript_campaign";
+  campaign.type = "text/javascript";
+  campaign.async = true;
+  campaign.src = `//create.lidstatic.com/campaign/${JORNAYA_CAMPAIGN_ID.toLowerCase()}.js?snippet_version=2`;
+  anchor.parentNode?.insertBefore(campaign, anchor);
 }
 
 // ── Google Places dropdown global styles ───────────────────────────────────
@@ -558,8 +614,23 @@ function RefinanceForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [draftReady, setDraftReady] = useState(false);
 
+  const formRef = useRef<HTMLFormElement>(null);
   const addressInputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<GooglePlacesAutocompleteInstance | null>(null);
+
+  useEffect(() => {
+    ensureJornayaLeadIdInput(formRef.current);
+    loadJornayaCampaignScript();
+
+    const restoreToken = () => ensureJornayaLeadIdInput(formRef.current);
+    const interval = window.setInterval(restoreToken, 1000);
+    window.addEventListener("focus", restoreToken);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", restoreToken);
+    };
+  }, []);
 
   const initAutocomplete = useCallback(() => {
     if (!addressInputRef.current || autocompleteRef.current) return;
@@ -684,6 +755,7 @@ function RefinanceForm() {
           (document.getElementById("xxTrustedFormCertUrl_0") as HTMLInputElement)?.value ||
           (document.querySelector('input[name="xxTrustedFormCertUrl"]') as HTMLInputElement)?.value
         );
+        ensureJornayaLeadIdInput(formRef.current);
         const jornayaLeadId = await readJornayaLeadId();
         const payload = {
           PRODUCT: "PP_REFI",
@@ -767,9 +839,12 @@ function RefinanceForm() {
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <form onSubmit={(e) => e.preventDefault()} className="rounded-lg bg-white border border-gray-200 shadow-sm p-6 md:p-8">
+      <form
+        ref={formRef}
+        onSubmit={(e) => e.preventDefault()}
+        className="rounded-lg bg-white border border-gray-200 shadow-sm p-6 md:p-8"
+      >
         <TrustedForm />
-        <input id="leadid_token" name="universal_leadid" type="hidden" defaultValue="" />
 
         {/* ── 1 · PROP_DESC (auto-advance) ── */}
         {currentStep === 1 && (
@@ -1068,20 +1143,9 @@ function RefinanceForm() {
         </div>
       </form>
 
-      <Script id="LeadiDscript" strategy="afterInteractive">
-        {`(function() {
-  var s = document.createElement('script');
-  s.id = 'LeadiDscript_campaign';
-  s.type = 'text/javascript';
-  s.async = true;
-  s.src = '//create.lidstatic.com/campaign/78dd27b0-3349-c992-2f0a-30dfeea6a2ed.js?snippet_version=2';
-  var LeadiDscript = document.getElementById('LeadiDscript');
-  LeadiDscript.parentNode.insertBefore(s, LeadiDscript);
-})();`}
-      </Script>
       <noscript>
         <img
-          src="//create.leadid.com/noscript.gif?lac=CF5D59E6-FDC7-2498-A870-F37477C006B8&lck=78dd27b0-3349-c992-2f0a-30dfeea6a2ed&snippet_version=2"
+          src={`//create.leadid.com/noscript.gif?lac=${JORNAYA_ACCOUNT_ID}&lck=${JORNAYA_CAMPAIGN_ID.toLowerCase()}&snippet_version=2`}
           alt=""
         />
       </noscript>
@@ -1100,10 +1164,21 @@ function RefinanceForm() {
         </p>
       )}
 
+      {/* Always mounted so Jornaya can witness TCPA; visible only on final step */}
+      <input type="hidden" id="leadid_tcpa_disclosure" />
+      <label
+        htmlFor="leadid_tcpa_disclosure"
+        className={
+          isLastStep
+            ? "block text-[10px] leading-relaxed text-gray-400 font-inter mt-4 px-1"
+            : "sr-only"
+        }
+      >
+        {FORM_TCPA_TEXT}
+      </label>
       {isLastStep && (
-        <label className="block text-[10px] leading-relaxed text-gray-400 font-inter mt-4 px-1">
-          <input type="hidden" id="leadid_tcpa_disclosure" />
-          By clicking &quot;Submit Details,&quot; I electronically sign and agree that GovMortgageOptions.com may collect, use, and share my information, including my self-reported credit information, with its{" "}
+        <p className="text-[10px] leading-relaxed text-gray-400 font-inter mt-2 px-1">
+          View{" "}
           <button
             type="button"
             onClick={() => setIsPartnerModalOpen(true)}
@@ -1111,22 +1186,16 @@ function RefinanceForm() {
           >
             Partners
           </button>
-          {" "}to provide information about mortgage, home equity, refinancing, insurance, and other financial products and services. I provide my prior express written consent for GovMortgageOptions.com and the specifically identified{" "}
-          <button
-            type="button"
-            onClick={() => setIsPartnerModalOpen(true)}
-            className="underline hover:text-gray-600"
-          >
-            Partners
-          </button>
-          {" "}to contact me at the telephone number provided regarding these products and services, including through automated dialing systems, prerecorded or artificial voice calls, and SMS/text messages, even if my number is listed on a Do Not Call registry. Consent is not a condition of purchasing any product or service. I agree to the{" "}
-          <a href="/terms-of-use" target="_blank" rel="noopener noreferrer" className="underline hover:text-gray-600">Terms of Use</a>
-          {" "}and{" "}
-          <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline hover:text-gray-600">Privacy Policy</a>
-          . I may revoke consent at any time by emailing{" "}
-          <a href="mailto:consent@govmortgageoptions.com" className="underline hover:text-gray-600">consent@govmortgageoptions.com</a>
-          {" "}or replying STOP to a text message.
-        </label>
+          ,{" "}
+          <a href="/terms-of-use" target="_blank" rel="noopener noreferrer" className="underline hover:text-gray-600">
+            Terms of Use
+          </a>
+          , and{" "}
+          <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline hover:text-gray-600">
+            Privacy Policy
+          </a>
+          .
+        </p>
       )}
 
       <PartnersModal
