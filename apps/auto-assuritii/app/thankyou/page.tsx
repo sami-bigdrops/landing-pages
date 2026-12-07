@@ -8,19 +8,19 @@ import { ThankYouType2, type ThankYouAd } from "@/app/_components/ThankYouType2"
 const THANKYOU_ADS: ThankYouAd[] = [
   {
     image: "/nerdwallet.png",
-    link: "https://www.platinum-home-track.com/28KL6/3GHXJS7/?sub1=ndr_{{utm_source}}&sub2={{utm_id}}&sub3={{utm_s1}}",
+    link: "https://www.assure-track.com/28KL6/3GHXJS7/?sub1=ndr_{{utm_source}}&sub2={{utm_id}}&sub3={{utm_s1}}",
   },
   {
     image: "/adt.png",
-    link: "https://www.platinum-home-track.com/28KL6/49FHNSP/?sub1=ndr_{{utm_source}}&sub2={{utm_id}}&sub3={{utm_s1}}",
+    link: "https://www.assure-track.com/28KL6/49FHNSP/?sub1=ndr_{{utm_source}}&sub2={{utm_id}}&sub3={{utm_s1}}",
   },
   {
     image: "/ahs.jpg",
-    link: "https://www.platinum-home-track.com/28KL6/49FHNSP/?uid=113&sub1=ndr_{{utm_source}}&sub2={{utm_id}}&sub3={{utm_s1}}",
+    link: "https://www.assure-track.com/28KL6/49FHNSP/?uid=113&sub1=ndr_{{utm_source}}&sub2={{utm_id}}&sub3={{utm_s1}}",
   },
   {
     image: "/arw-home.png",
-    link: "https://www.platinum-home-track.com/28KL6/49FHNSP/?uid=114&sub1=ndr_{{utm_source}}&sub2={{utm_id}}&sub3={{utm_s1}}",
+    link: "https://www.assure-track.com/28KL6/49FHNSP/?uid=114&sub1=ndr_{{utm_source}}&sub2={{utm_id}}&sub3={{utm_s1}}",
   },
 ]
 
