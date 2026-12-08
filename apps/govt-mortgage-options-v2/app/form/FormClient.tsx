@@ -7,6 +7,7 @@ import { Loader2, Info } from "lucide-react";
 import { RadioButtonGroup } from "@workspace/ui/components/radio-button-group";
 import { TrustedForm, useUtmParams, getCookie } from "@workspace/lp-core";
 import { FORM_TCPA_TEXT } from "@/lib/constant";
+import { AROHAA_SUBMITTED_KEY, trackArohaa } from "@/lib/arohaa";
 import { AnnualIncomeInput } from "./_components/AnnualIncomeInput";
 import { MortgageBalanceInput } from "./_components/MortgageBalanceInput";
 import PartnersModal from "./_components/PartnersModal";
@@ -40,6 +41,19 @@ const ZIP_COOKIE_NAME = "zipCode";
 const FORM_DRAFT_KEY = "govt-mortgage-options-v2:form-draft:v12";
 
 const TOTAL_STEPS = 10;
+
+const STEP_NAMES: Record<number, string> = {
+  1: "Confirm your home type",
+  2: "How are you using this property?",
+  3: "Confirm your property details",
+  4: "Estimated primary mortgage balance",
+  5: "How would you rate your credit?",
+  6: "How are you going to use the money?",
+  7: "What is your annual income?",
+  8: "Are you a veteran or active military?",
+  9: "Your address",
+  10: "Contact information",
+};
 
 const ACCENT = "#249E45";
 const ACCENT_BG = "#E8F8EE";
@@ -632,6 +646,10 @@ function RefinanceForm() {
     };
   }, []);
 
+  useEffect(() => {
+    trackArohaa("form_start");
+  }, []);
+
   const initAutocomplete = useCallback(() => {
     if (!addressInputRef.current || autocompleteRef.current) return;
     const maps = (window as GoogleMapsWindow).google?.maps;
@@ -701,6 +719,14 @@ function RefinanceForm() {
     if (!draftReady) return;
     saveFormDraft({ step: currentStep, fd });
   }, [currentStep, fd, draftReady]);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    trackArohaa("form_step_view", {
+      step: currentStep,
+      step_name: STEP_NAMES[currentStep] ?? `Step ${currentStep}`,
+    });
+  }, [currentStep, draftReady]);
 
   useEffect(() => {
     if (currentStep === 9) {
@@ -798,6 +824,12 @@ function RefinanceForm() {
         });
         const result = await res.json();
         if (result.success && result.redirectUrl) {
+          trackArohaa("form_submit");
+          try {
+            sessionStorage.setItem(AROHAA_SUBMITTED_KEY, "1");
+          } catch {
+            // ignore storage failures
+          }
           clearFormDraft();
           router.push(result.redirectUrl);
         } else { alert(result.error || "Submission failed. Please try again."); setIsSubmitting(false); }
@@ -848,7 +880,7 @@ function RefinanceForm() {
 
         {/* ── 1 · PROP_DESC (auto-advance) ── */}
         {currentStep === 1 && (
-          <div className="space-y-6">
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[1]}>
             <div className="space-y-2">
               <p className={STEP_LEAD_CLS}>
                 Ordinary homeowners may qualify for new programs in 2026.
@@ -875,7 +907,7 @@ function RefinanceForm() {
 
         {/* ── 2 · PROP_PURP / PropertyUse ── */}
         {currentStep === 2 && (
-          <div className="space-y-6">
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[2]}>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
                 How are you using this property?
@@ -898,7 +930,7 @@ function RefinanceForm() {
 
         {/* ── 3 · EST_VAL ── */}
         {currentStep === 3 && (
-          <div className="space-y-6">
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[3]}>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>Confirm your property details</h2>
             </div>
@@ -934,7 +966,7 @@ function RefinanceForm() {
 
         {/* ── 4 · BAL_ONE mortgage balance slider ── */}
         {currentStep === 4 && (
-          <div className="space-y-6">
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[4]}>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
                 What&apos;s your estimated primary mortgage balance?
@@ -950,7 +982,7 @@ function RefinanceForm() {
 
         {/* ── 5 · CRED_GRADE (auto-advance) ── */}
         {currentStep === 5 && (
-          <div className="space-y-6">
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[5]}>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
                 How would you rate your credit?
@@ -975,7 +1007,7 @@ function RefinanceForm() {
 
         {/* ── 6 · loanpurpose ── */}
         {currentStep === 6 && (
-          <div className="space-y-6">
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[6]}>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
                 How are you going to use the money?
@@ -998,7 +1030,7 @@ function RefinanceForm() {
 
         {/* ── 7 · Annual income ── */}
         {currentStep === 7 && (
-          <div className="space-y-6">
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[7]}>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
                 What is your annual income?
@@ -1015,7 +1047,7 @@ function RefinanceForm() {
 
         {/* ── 8 · VA / military (auto-advance) ── */}
         {currentStep === 8 && (
-          <div className="space-y-6">
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[8]}>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
                 Are you a veteran or active military?
@@ -1038,7 +1070,7 @@ function RefinanceForm() {
 
         {/* ── 9 · Address ── */}
         {currentStep === 9 && (
-          <div className="space-y-6">
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[9]}>
             <style>{PLACES_STYLES}</style>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>Your address</h2>
@@ -1074,7 +1106,7 @@ function RefinanceForm() {
 
         {/* ── 10 · Contact info ── */}
         {currentStep === 10 && (
-          <div className="space-y-5">
+          <div className="space-y-5" data-arohaa-step-name={STEP_NAMES[10]}>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>Almost there! Your contact information</h2>
             </div>
