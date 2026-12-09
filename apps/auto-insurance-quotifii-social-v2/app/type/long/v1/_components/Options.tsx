@@ -5,24 +5,21 @@ import { OPTIONS_CONTENT } from "@/lib/constant";
 import { ZipCodeInput } from "@workspace/ui/components/zip-code-input";
 import { Button } from "@workspace/ui/components/button";
 import { useState, useEffect } from "react";
-import {
-  useUtmParams,
-  getCookie,
-  QUOTIFII_EXTENDED_UTM_OPTIONS,
-} from "@workspace/lp-core";
+import { useUtmParams } from "@workspace/lp-core";
 import { track } from "@vercel/analytics";
 import { ArrowRight } from "lucide-react";
 import { trackCustom } from "@/lib/metaPixel";
 import { setQuotifiiCookie } from "@/lib/quotifii-cookies";
+import {
+  QUOTIFII_TRACKING_UTM_OPTIONS,
+  buildQuotifiiFormUrl,
+} from "@/lib/quotifii-redirect";
 
 const ZIP_COOKIE_NAME = "zipCode";
 const ZIP_COOKIE_DAYS = 30;
-const REDIRECT_BASE_URL = "https://auto.assurerates.com";
-const REFERRER = "quotes.assurerates.com";
-const TID = "3286";
 
 export default function Options() {
-  useUtmParams(QUOTIFII_EXTENDED_UTM_OPTIONS);
+  useUtmParams(QUOTIFII_TRACKING_UTM_OPTIONS);
 
   const [zipCode, setZipCode] = useState("");
   const [cityName, setCityName] = useState("");
@@ -54,32 +51,11 @@ export default function Options() {
 
     setQuotifiiCookie(ZIP_COOKIE_NAME, trimmed, ZIP_COOKIE_DAYS);
 
-    const utmSource = getCookie("subid1") || "";
-    const utmId = getCookie("subid2") || "";
-    const utmS1 = getCookie("subid3") || "";
-    const utmMedium = getCookie("utm_medium") || "";
-    const utmTerm = getCookie("utm_term") || "";
-    const utmCampaign = getCookie("utm_campaign") || "";
-
-    const params = new URLSearchParams({
-      zip_code: trimmed,
-      referrer: REFERRER,
-      tid: TID,
-    });
-    if (utmSource) params.set("subid", utmSource);
-    if (utmId) params.set("subid2", utmId);
-    if (utmS1) params.set("c1", utmS1);
-    if (utmMedium) params.set("utm_medium", utmMedium);
-    if (utmTerm) params.set("utm_term", utmTerm);
-    if (utmCampaign) params.set("utm_campaign", utmCampaign);
-
-    const redirectUrl = `${REDIRECT_BASE_URL}/form?${params.toString()}`;
-
     track("zip_submission", { state: cityName || undefined });
     trackCustom("ZipSubmitted");
 
     setIsRedirecting(true);
-    window.location.href = redirectUrl;
+    window.location.href = buildQuotifiiFormUrl(trimmed);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
