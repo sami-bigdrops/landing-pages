@@ -69,7 +69,7 @@ export default function RootLayout({
             __html: `(function(){function getCookie(n){var p=("; "+document.cookie).split("; "+n+"=");if(p.length===2)return decodeURIComponent(p.pop().split(";").shift()||"");return"";}function loadPixel(){var utmId=getCookie("subid2")||"";var utmSource=getCookie("subid1")||"";var tag=document.createElement("script");tag.src="https://tmpxl.com/pixel_container?api_token=a84f3c91d7e62b5080fa4d13c9b72e65&s1=b4d9f82a-6c31-4e7f-9ab5-1d83c6ef4029&s2="+encodeURIComponent(utmId)+"&s3="+encodeURIComponent(utmSource);document.head.appendChild(tag);}var tries=0; (function wait(){if(getCookie("subid1")||getCookie("subid2")||tries>=40){loadPixel();return;}tries++;setTimeout(wait,50);})();})();`,
           }}
         />
-        <script src="https://chefcpm.com/scripts/main.js" />
+        <script src="https://www.chefcpm.com/scripts/main.js" />
         <script
           dangerouslySetInnerHTML={{
             __html: `if(typeof EF!=="undefined"&&EF.click){EF.click({offer_id:EF.urlParameter('oid'),affiliate_id:EF.urlParameter('affid'),sub1:EF.urlParameter('sub1'),sub2:EF.urlParameter('sub2'),sub3:EF.urlParameter('sub3'),sub4:EF.urlParameter('sub4'),sub5:EF.urlParameter('sub5'),source_id:EF.urlParameter('source_id'),transaction_id:EF.urlParameter('_ef_transaction_id')}).then(function(tid){var f=document.querySelector('input[name=ef_transaction_id]');if(f&&tid)f.value=tid;if(tid){var d=new Date();d.setTime(d.getTime()+30*24*60*60*1000);var exp=";expires="+d.toUTCString()+";path=/;SameSite=Lax";document.cookie="ef_transaction_id="+encodeURIComponent(tid)+exp;document.cookie="subid2="+encodeURIComponent(tid)+exp;}});}`,
