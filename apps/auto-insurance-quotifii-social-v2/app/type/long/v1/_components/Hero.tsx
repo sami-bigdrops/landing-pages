@@ -1,11 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  useUtmParams,
-  getCookie,
-  QUOTIFII_EXTENDED_UTM_OPTIONS,
-} from "@workspace/lp-core";
+import { useUtmParams } from "@workspace/lp-core";
 import { track } from "@vercel/analytics";
 import { ZipCodeInput } from "@workspace/ui/components/zip-code-input";
 import { Button } from "@workspace/ui/components/button";
@@ -13,22 +9,16 @@ import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { trackCustom } from "@/lib/metaPixel";
 import { setQuotifiiCookie } from "@/lib/quotifii-cookies";
+import {
+  QUOTIFII_TRACKING_UTM_OPTIONS,
+  buildQuotifiiFormUrl,
+} from "@/lib/quotifii-redirect";
 
 const ZIP_COOKIE_NAME = "zipCode";
 const ZIP_COOKIE_DAYS = 30;
-const BASE_URL = "https://form.quotifii.com";
-
-const TRACKING_UTM_OPTIONS = {
-  ...QUOTIFII_EXTENDED_UTM_OPTIONS,
-  extra: [
-    ...(QUOTIFII_EXTENDED_UTM_OPTIONS.extra ?? []),
-    { urlParam: "_ef_transaction_id", cookieName: "subid2" },
-    { urlParam: "affid", cookieName: "subid1" },
-  ],
-};
 
 export default function Hero() {
-  useUtmParams(TRACKING_UTM_OPTIONS);
+  useUtmParams(QUOTIFII_TRACKING_UTM_OPTIONS);
 
   const [zipCode, setZipCode] = useState("");
   const [cityName, setCityName] = useState("");
@@ -64,31 +54,11 @@ export default function Hero() {
 
     setQuotifiiCookie(ZIP_COOKIE_NAME, trimmed, ZIP_COOKIE_DAYS);
 
-    const utmSource = getCookie("subid1") || "";
-    const utmId = getCookie("ef_transaction_id") || getCookie("subid2") || "";
-    const utmS1 = getCookie("subid3") || "";
-    const utmMedium = getCookie("utm_medium") || "";
-    const utmTerm = getCookie("utm_term") || "";
-    const utmCampaign = getCookie("utm_campaign") || "";
-
-    const params = new URLSearchParams();
-    params.set("tid", utmId);
-    params.set("uid", utmId);
-    params.set("sid", utmSource);
-    params.set("sub1", utmS1);
-    params.set("zip", trimmed);
-    if (utmMedium) params.set("utm_medium", utmMedium);
-    if (utmTerm) params.set("utm_term", utmTerm);
-    if (utmCampaign) params.set("utm_campaign", utmCampaign);
-
-    const query = params.toString();
-    const redirectUrl = query ? `${BASE_URL}/?${query}` : `${BASE_URL}/`;
-
     track("zip_submission", { state: cityName || undefined });
     trackCustom("ZipSubmitted");
 
     setIsRedirecting(true);
-    window.location.href = redirectUrl;
+    window.location.href = buildQuotifiiFormUrl(trimmed);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
