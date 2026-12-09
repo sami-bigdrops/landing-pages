@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     ],
   },
   other: {
-    "arohaa-verify": "uI1o9-7U6ytHo-XmLrG5tpANJ-jNixRi",
+    "arohaa-verify": "sCysK0wmr4dKo3vNnahLbLMr-tqtGhw0",
   },
 }
 
@@ -40,7 +40,7 @@ export default function RootLayout({
       <head>
         <meta
           name="arohaa-verify"
-          content="uI1o9-7U6ytHo-XmLrG5tpANJ-jNixRi"
+          content="sCysK0wmr4dKo3vNnahLbLMr-tqtGhw0"
         />
         <script
           dangerouslySetInnerHTML={{
@@ -52,10 +52,10 @@ export default function RootLayout({
           id="arohaa-sdk"
           src="https://cdn.arohaa.net/sdk.js"
           async
-          data-wid="4a46a75f-de6b-4ad8-8bc6-5311240d1bd7"
+          data-wid="64697f87-e483-450b-9938-45ff5169500c"
           data-api="https://api.arohaa.net"
-          data-lp-id="lp_y9bGdjsdg01KiXGA"
-          data-page="autocoverage.quotifii.com"
+          data-lp-id="lp_7r9OwEyov5e5cwVB"
+          data-page="your.quotifii.com"
           data-formtype="zip"
         />
         <script
