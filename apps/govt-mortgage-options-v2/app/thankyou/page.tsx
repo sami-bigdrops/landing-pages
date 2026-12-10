@@ -3,22 +3,7 @@ import type { Metadata } from "next"
 import { SITE_BRAND, THANKYOU_TYPE2_CONTENT } from "@/lib/constant"
 import Navbar from "@/app/_components/Navbar"
 import Footer from "@/app/_components/Footer"
-import { ThankYouType2, type ThankYouAd } from "@/app/_components/ThankYouType2"
-
-const THANKYOU_ADS: ThankYouAd[] = [
-  {
-    image: '/nerdwallet.png',
-    link: 'https://www.assure-track.com/28KL6/3GHXJS7/?sub1=ure_${utmParams.utm_source}&sub2=${utmParams.utm_id}&sub3=${utmParams.utm_s1}'
-  },
-  {
-    image: '/adt.png',
-    link: 'https://www.assure-track.com/28KL6/49FHNSP/?sub1=ure_${utmParams.utm_source}&sub2=${utmParams.utm_id}&sub3=${utmParams.utm_s1}'
-  },
-  {
-    image: '/ahs.jpg',
-    link: 'https://www.assure-track.com/28KL6/49FHNSP/?uid=113&sub1=ure_${utmParams.utm_source}&sub2=${utmParams.utm_id}&sub3=${utmParams.utm_s1}'
-  },
-]
+import { ThankYouType2 } from "@/app/_components/ThankYouType2"
 
 export const metadata: Metadata = {
   title: "Thank You",
@@ -43,7 +28,6 @@ export default function ThankYouPage() {
       <Suspense fallback={<ThankYouLoading />}>
         <ThankYouType2
           content={THANKYOU_TYPE2_CONTENT}
-          ads={THANKYOU_ADS}
           redirectPath="/"
           loadingFallback={<ThankYouLoading />}
         />

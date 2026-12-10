@@ -38,21 +38,22 @@ type GoogleMapsWindow = Window & {
 };
 
 const ZIP_COOKIE_NAME = "zipCode";
-const FORM_DRAFT_KEY = "govt-mortgage-options-v2:form-draft:v12";
+const FORM_DRAFT_KEY = "govt-mortgage-options-v2:form-draft:v13";
 
-const TOTAL_STEPS = 10;
+const TOTAL_STEPS = 11;
 
 const STEP_NAMES: Record<number, string> = {
   1: "Confirm your home type",
   2: "How are you using this property?",
-  3: "Confirm your property details",
+  3: "What's the estimated value of the property?",
   4: "Estimated primary mortgage balance",
-  5: "How would you rate your credit?",
-  6: "How are you going to use the money?",
-  7: "What is your annual income?",
-  8: "Are you a veteran or active military?",
-  9: "Your address",
-  10: "Contact information",
+  5: "How much would you like to borrow?",
+  6: "How would you rate your credit?",
+  7: "How are you going to use the money?",
+  8: "What is your annual income?",
+  9: "Are you a veteran or active military?",
+  10: "Your address",
+  11: "Contact information",
 };
 
 const ACCENT = "#249E45";
@@ -71,6 +72,7 @@ const RADIO_INDICATOR = ACCENT;
 
 const DEFAULT_EST_VAL = 515_000;
 const DEFAULT_BAL_ONE = 265_000;
+const DEFAULT_LOAN_AMOUNT = 55_000;
 const DEFAULT_ANNUAL_INCOME = 85_000;
 
 type FormDataState = {
@@ -84,7 +86,7 @@ type FormDataState = {
   EMPLOYMENT_STATUS: string;
   MTG_TWO_INT: number;
   BAL_TWO: number;
-  ADD_CASH: number;
+  LOAN_AMOUNT: number;
   LOAN_TYPE: string;
   CRED_GRADE: string;
   LOAN_PURPOSE: string;
@@ -122,7 +124,7 @@ function getDefaultFormData(): FormDataState {
     EMPLOYMENT_STATUS: "",
     MTG_TWO_INT: 6,
     BAL_TWO: 0,
-    ADD_CASH: 0,
+    LOAN_AMOUNT: DEFAULT_LOAN_AMOUNT,
     LOAN_TYPE: "FIXED",
     CRED_GRADE: "",
     LOAN_PURPOSE: "",
@@ -729,7 +731,7 @@ function RefinanceForm() {
   }, [currentStep, draftReady]);
 
   useEffect(() => {
-    if (currentStep === 9) {
+    if (currentStep === 10) {
       autocompleteRef.current = null;
       setTimeout(initAutocomplete, 100);
     }
@@ -756,12 +758,13 @@ function RefinanceForm() {
       case 2: return fd.PROP_PURP !== "";
       case 3: return fd.EST_VAL >= 50_000;
       case 4: return fd.BAL_ONE >= 0 && fd.BAL_ONE <= fd.EST_VAL;
-      case 5: return fd.CRED_GRADE !== "";
-      case 6: return fd.LOAN_PURPOSE !== "";
-      case 7: return fd.ANNUAL_INCOME >= 10_000;
-      case 8: return fd.VA_STATUS !== "";
-      case 9: return fd.ADDRESS.trim() !== "" && fd.CITY.trim() !== "" && fd.STATE !== "" && /^\d{5}$/.test(fd.ZIP);
-      case 10: {
+      case 5: return fd.LOAN_AMOUNT >= 0;
+      case 6: return fd.CRED_GRADE !== "";
+      case 7: return fd.LOAN_PURPOSE !== "";
+      case 8: return fd.ANNUAL_INCOME >= 10_000;
+      case 9: return fd.VA_STATUS !== "";
+      case 10: return fd.ADDRESS.trim() !== "" && fd.CITY.trim() !== "" && fd.STATE !== "" && /^\d{5}$/.test(fd.ZIP);
+      case 11: {
         const fnOk = fd.FNAME.trim().length >= 2 && /^[A-Za-z\s'.-]+$/.test(fd.FNAME.trim()) && !/^(.)\1+$/.test(fd.FNAME.trim().replace(/\s/g, "")) && !/^(test|fake|asdf|qwerty|xxxx|aaaa|bbbb|cccc|name|user|admin|none|null|n\/a)$/i.test(fd.FNAME.trim());
         const lnOk = fd.LNAME.trim().length >= 2 && /^[A-Za-z\s'.-]+$/.test(fd.LNAME.trim()) && !/^(.)\1+$/.test(fd.LNAME.trim().replace(/\s/g, "")) && !/^(test|fake|asdf|qwerty|xxxx|aaaa|bbbb|cccc|name|user|admin|none|null|n\/a)$/i.test(fd.LNAME.trim());
         return fnOk && lnOk && fd.EMAIL.includes("@") && fd.EMAIL.includes(".") && checkPhoneValidity(fd.PRI_PHON.replace(/\D/g, "")) === "";
@@ -799,7 +802,7 @@ function RefinanceForm() {
           EMPLOYMENT_STATUS: fd.EMPLOYMENT_STATUS || "EMPLOYED",
           BAL_TWO: fd.MTG_TWO === "YES" ? fd.BAL_TWO : 0,
           MTG_TWO_INT: fd.MTG_TWO === "YES" ? fd.MTG_TWO_INT : 0,
-          ADD_CASH: 0,
+          LOAN_AMOUNT: fd.LOAN_AMOUNT,
           LOAN_TYPE: fd.LOAN_TYPE, 
           FHA_STATUS: fd.FHA_STATUS || "NO", 
           VA_STATUS: fd.VA_STATUS || "NO",
@@ -839,6 +842,7 @@ function RefinanceForm() {
               prop_purp: fd.PROP_PURP || "PRIMARY",
               est_val: String(fd.EST_VAL),
               bal_one: String(fd.BAL_ONE),
+              loan_amount: String(fd.LOAN_AMOUNT),
               cred_grade: fd.CRED_GRADE,
               loan_purpose: fd.LOAN_PURPOSE,
               annual_income: String(fd.ANNUAL_INCOME),
@@ -953,24 +957,90 @@ function RefinanceForm() {
         {currentStep === 3 && (
           <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[3]}>
             <div className="space-y-2">
-              <h2 className={STEP_HEADING_CLS}>Confirm your property details</h2>
+              <h2 className={STEP_HEADING_CLS}>
+                What&apos;s the estimated value of the property?
+              </h2>
             </div>
-            <div className="space-y-1.5">
-              <label htmlFor="estVal" className={LABEL_CLS}>Estimated Property Value</label>
-              <input
-                id="estVal"
-                value={formatCurrency(fd.EST_VAL)}
-                onChange={(e) => {
-                  const next = parseCurrency(e.target.value);
-                  update({
-                    EST_VAL: next,
-                    BAL_ONE: Math.min(fd.BAL_ONE, next),
-                  });
-                }}
-                placeholder="$375,000"
-                className={`${INPUT_CLS} h-12`}
-                inputMode="numeric"
-              />
+            <div className="space-y-5">
+              <div className="flex items-baseline justify-center py-1">
+                <input
+                  id="estVal"
+                  value={formatCurrency(fd.EST_VAL)}
+                  onChange={(e) => {
+                    const next = parseCurrency(e.target.value);
+                    update({
+                      EST_VAL: next,
+                      BAL_ONE: Math.min(fd.BAL_ONE, next),
+                    });
+                  }}
+                  placeholder="$375,000"
+                  aria-label="Estimated Property Value"
+                  className="w-full max-w-[280px] bg-transparent text-center text-[2rem] font-extrabold text-[#249E45] font-inter leading-none border-b-2 border-transparent focus:border-[#249E45] focus:outline-none py-1 transition-colors"
+                  inputMode="numeric"
+                />
+              </div>
+
+              <div className="space-y-3 px-1">
+                <style>{`
+                  #estValSlider {
+                    -webkit-tap-highlight-color: transparent;
+                    touch-action: none;
+                  }
+                  #estValSlider::-webkit-slider-thumb {
+                    -webkit-appearance: none;
+                    height: 22px; width: 22px; border-radius: 50%;
+                    background: #249E45; border: 3px solid white;
+                    box-shadow: 0 1px 6px rgba(36,158,69,0.45); cursor: pointer;
+                  }
+                  #estValSlider::-moz-range-thumb {
+                    height: 22px; width: 22px; border-radius: 50%;
+                    background: #249E45; border: 3px solid white;
+                    box-shadow: 0 1px 6px rgba(36,158,69,0.45); cursor: pointer;
+                  }
+                  @media (max-width: 768px), (hover: none) {
+                    #estValSlider::-webkit-slider-thumb {
+                      height: 28px; width: 28px; border-width: 3px;
+                    }
+                    #estValSlider::-moz-range-thumb {
+                      height: 28px; width: 28px; border-width: 3px;
+                    }
+                  }
+                `}</style>
+                {(() => {
+                  const estMin = 50_000;
+                  const estMax = 2_000_000;
+                  const clamped = Math.min(estMax, Math.max(estMin, fd.EST_VAL));
+                  const pct = ((clamped - estMin) / (estMax - estMin)) * 100;
+                  return (
+                    <>
+                      <input
+                        id="estValSlider"
+                        type="range"
+                        min={estMin}
+                        max={estMax}
+                        step={5_000}
+                        value={clamped}
+                        onChange={(e) => {
+                          const next = Number(e.target.value);
+                          update({
+                            EST_VAL: next,
+                            BAL_ONE: Math.min(fd.BAL_ONE, next),
+                          });
+                        }}
+                        className="h-2 w-full min-h-[44px] cursor-pointer appearance-none rounded-full outline-none accent-[#249E45] sm:min-h-0"
+                        style={{
+                          background: `linear-gradient(to right, #249E45 ${pct}%, #D8F0E0 ${pct}%)`,
+                        }}
+                        aria-label="Estimated Property Value"
+                      />
+                      <div className="flex justify-between font-inter text-[11px] text-gray-400">
+                        <span>$50,000</span>
+                        <span>$2,000,000+</span>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
             </div>
 
             <div className="rounded-lg bg-[#E8F8EE] border border-[#249E45]/20 p-4 space-y-1.5">
@@ -1001,9 +1071,85 @@ function RefinanceForm() {
           </div>
         )}
 
-        {/* ── 5 · CRED_GRADE (auto-advance) ── */}
+        {/* ── 5 · LOAN_AMOUNT borrow amount slider ── */}
         {currentStep === 5 && (
           <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[5]}>
+            <div className="space-y-2">
+              <h2 className={STEP_HEADING_CLS}>
+                How much would you like to borrow?
+              </h2>
+            </div>
+            <div className="space-y-5">
+              <div className="flex items-baseline justify-center gap-1 py-1">
+                <span className="text-[2rem] font-extrabold text-[#249E45] font-inter leading-none">
+                  {fd.LOAN_AMOUNT >= 500_000
+                    ? "$500,000+"
+                    : `$${fd.LOAN_AMOUNT.toLocaleString("en-US")}`}
+                </span>
+              </div>
+
+              <div className="space-y-3 px-1">
+                <style>{`
+                  #borrowAmountSlider {
+                    -webkit-tap-highlight-color: transparent;
+                    touch-action: none;
+                  }
+                  #borrowAmountSlider::-webkit-slider-thumb {
+                    -webkit-appearance: none;
+                    height: 22px; width: 22px; border-radius: 50%;
+                    background: #249E45; border: 3px solid white;
+                    box-shadow: 0 1px 6px rgba(36,158,69,0.45); cursor: pointer;
+                  }
+                  #borrowAmountSlider::-moz-range-thumb {
+                    height: 22px; width: 22px; border-radius: 50%;
+                    background: #249E45; border: 3px solid white;
+                    box-shadow: 0 1px 6px rgba(36,158,69,0.45); cursor: pointer;
+                  }
+                  @media (max-width: 768px), (hover: none) {
+                    #borrowAmountSlider::-webkit-slider-thumb {
+                      height: 28px; width: 28px; border-width: 3px;
+                    }
+                    #borrowAmountSlider::-moz-range-thumb {
+                      height: 28px; width: 28px; border-width: 3px;
+                    }
+                  }
+                `}</style>
+                {(() => {
+                  const borrowMin = 0;
+                  const borrowMax = 500_000;
+                  const clamped = Math.min(borrowMax, Math.max(borrowMin, fd.LOAN_AMOUNT));
+                  const pct = ((clamped - borrowMin) / (borrowMax - borrowMin)) * 100;
+                  return (
+                    <>
+                      <input
+                        id="borrowAmountSlider"
+                        type="range"
+                        min={borrowMin}
+                        max={borrowMax}
+                        step={5_000}
+                        value={clamped}
+                        onChange={(e) => update({ LOAN_AMOUNT: Number(e.target.value) })}
+                        className="h-2 w-full min-h-[44px] cursor-pointer appearance-none rounded-full outline-none accent-[#249E45] sm:min-h-0"
+                        style={{
+                          background: `linear-gradient(to right, #249E45 ${pct}%, #D8F0E0 ${pct}%)`,
+                        }}
+                        aria-label="How much would you like to borrow?"
+                      />
+                      <div className="flex justify-between font-inter text-[11px] text-gray-400">
+                        <span>$0</span>
+                        <span>$500,000+</span>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── 6 · CRED_GRADE (auto-advance) ── */}
+        {currentStep === 6 && (
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[6]}>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
                 How would you rate your credit?
@@ -1014,7 +1160,7 @@ function RefinanceForm() {
               name="credGrade"
               options={CRED_GRADE_OPTS}
               value={fd.CRED_GRADE}
-              onChange={(v) => { update({ CRED_GRADE: v }); autoAdvance(5); }}
+              onChange={(v) => { update({ CRED_GRADE: v }); autoAdvance(6); }}
               type="3"
               layout="row"
               className="!grid grid-cols-2 gap-3"
@@ -1026,9 +1172,9 @@ function RefinanceForm() {
           </div>
         )}
 
-        {/* ── 6 · loanpurpose ── */}
-        {currentStep === 6 && (
-          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[6]}>
+        {/* ── 7 · loanpurpose ── */}
+        {currentStep === 7 && (
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[7]}>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
                 How are you going to use the money?
@@ -1038,7 +1184,7 @@ function RefinanceForm() {
               name="loanPurpose"
               options={LOAN_PURPOSE_OPTS}
               value={fd.LOAN_PURPOSE}
-              onChange={(v) => { update({ LOAN_PURPOSE: v }); autoAdvance(6); }}
+              onChange={(v) => { update({ LOAN_PURPOSE: v }); autoAdvance(7); }}
               type="1"
               layout="column"
               optionClassName={RADIO_OPTION_CLS}
@@ -1049,9 +1195,9 @@ function RefinanceForm() {
           </div>
         )}
 
-        {/* ── 7 · Annual income ── */}
-        {currentStep === 7 && (
-          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[7]}>
+        {/* ── 8 · Annual income ── */}
+        {currentStep === 8 && (
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[8]}>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
                 What is your annual income?
@@ -1066,9 +1212,9 @@ function RefinanceForm() {
           </div>
         )}
 
-        {/* ── 8 · VA / military (auto-advance) ── */}
-        {currentStep === 8 && (
-          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[8]}>
+        {/* ── 9 · VA / military (auto-advance) ── */}
+        {currentStep === 9 && (
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[9]}>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>
                 Are you a veteran or active military?
@@ -1078,7 +1224,7 @@ function RefinanceForm() {
               name="vaStatus"
               options={YES_NO_OPTS}
               value={fd.VA_STATUS}
-              onChange={(v) => { update({ VA_STATUS: v }); autoAdvance(8); }}
+              onChange={(v) => { update({ VA_STATUS: v }); autoAdvance(9); }}
               type="1"
               layout="column"
               optionClassName={RADIO_OPTION_CLS}
@@ -1089,9 +1235,9 @@ function RefinanceForm() {
           </div>
         )}
 
-        {/* ── 9 · Address ── */}
-        {currentStep === 9 && (
-          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[9]}>
+        {/* ── 10 · Address ── */}
+        {currentStep === 10 && (
+          <div className="space-y-6" data-arohaa-step-name={STEP_NAMES[10]}>
             <style>{PLACES_STYLES}</style>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>Your address</h2>
@@ -1125,9 +1271,9 @@ function RefinanceForm() {
           </div>
         )}
 
-        {/* ── 10 · Contact info ── */}
-        {currentStep === 10 && (
-          <div className="space-y-5" data-arohaa-step-name={STEP_NAMES[10]}>
+        {/* ── 11 · Contact info ── */}
+        {currentStep === 11 && (
+          <div className="space-y-5" data-arohaa-step-name={STEP_NAMES[11]}>
             <div className="space-y-2">
               <h2 className={STEP_HEADING_CLS}>Almost there! Your contact information</h2>
             </div>
@@ -1203,7 +1349,7 @@ function RefinanceForm() {
         />
       </noscript>
 
-      {currentStep === 9 && (
+      {currentStep === 10 && (
         <p className="text-[10px] leading-relaxed text-gray-400 font-inter mt-4 px-1">
         By clicking &quot;Continue&quot; above, I authorize GovMortgageOptions.com &{" "}
         <button

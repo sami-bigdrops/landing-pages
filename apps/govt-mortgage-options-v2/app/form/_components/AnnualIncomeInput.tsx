@@ -35,27 +35,25 @@ export function AnnualIncomeInput({
   const setFromNumber = (raw: string) => {
     const digits = raw.replace(/\D/g, "")
     if (!digits) {
-      onChange(INCOME_MIN)
+      onChange(0)
       return
     }
-    onChange(clampIncome(parseInt(digits, 10)))
+    onChange(parseInt(digits, 10))
   }
 
   return (
     <div className="space-y-5">
-      <div className="space-y-1.5">
-        <label htmlFor="annualIncome" className={labelClassName ?? "text-sm font-medium text-gray-600 font-inter"}>
-          Annual Income
-        </label>
+      <div className="flex items-baseline justify-center py-1">
         <input
           id="annualIncome"
           type="text"
           inputMode="numeric"
-          value={formatDisplay(safeValue)}
+          value={value > 0 ? formatDisplay(value) : "$0"}
           onChange={(e) => setFromNumber(e.target.value)}
-          onBlur={() => onChange(clampIncome(safeValue))}
+          onBlur={() => onChange(clampIncome(value))}
           placeholder="$85,000"
-          className={inputClassName}
+          aria-label="Annual Income"
+          className="w-full max-w-[280px] bg-transparent text-center text-[2rem] font-extrabold text-[#249E45] font-inter leading-none border-b-2 border-transparent focus:border-[#249E45] focus:outline-none py-1 transition-colors"
         />
       </div>
 

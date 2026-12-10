@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server"
 import { FORM_TCPA_TEXT } from "@/lib/constant"
 
 type RefinanceSubmitBody = {
-  PRODUCT?: string
   PROP_ZIP?: string
   PROP_DESC?: string
   PROP_PURP?: string
@@ -11,19 +10,8 @@ type RefinanceSubmitBody = {
   ANNUAL_INCOME?: number
   EST_VAL?: number
   BAL_ONE?: number
-  MTG_ONE_INT?: number
-  MTG_TWO?: string
-  EMPLOYMENT_STATUS?: string
-  BAL_TWO?: number
-  MTG_TWO_INT?: number
-  ADD_CASH?: number
-  LOAN_TYPE?: string
-  FHA_STATUS?: string
+  LOAN_AMOUNT?: number
   VA_STATUS?: string
-  FHA_BANK_FORECLOSURE?: string
-  ANNUAL_VERIFIABLE_INCOME?: string
-  NUM_MORTGAGE_LATES?: string
-  DOB?: string
   EMAIL?: string
   FNAME?: string
   LNAME?: string
@@ -60,12 +48,11 @@ function mapCredGradeForLeadProsper(raw: unknown): string {
   return "Fair"
 }
 
-/** LTV (%) = (loan amount / property value) × 100 */
-function calculateLtv(loanAmount: number, propertyValue: number): number {
-  if (!Number.isFinite(loanAmount) || !Number.isFinite(propertyValue) || propertyValue <= 0) {
+function calculateLtv(balance: number, propertyValue: number): number {
+  if (!Number.isFinite(balance) || !Number.isFinite(propertyValue) || propertyValue <= 0) {
     return 0
   }
-  const raw = (Math.max(0, loanAmount) / propertyValue) * 100
+  const raw = (Math.max(0, balance) / propertyValue) * 100
   return Math.round(raw * 100) / 100
 }
 
@@ -77,9 +64,9 @@ function buildLeadPayload(body: RefinanceSubmitBody, ip: string, request: NextRe
   const zip = String(body.ZIP ?? propZip).trim()
   const propertyValue = Number(body.EST_VAL ?? 0)
   const mortgageBalance = Number(body.BAL_ONE ?? 0)
-  const addCash = Number(body.ADD_CASH ?? 0)
-  const loanAmount = mortgageBalance + Math.max(0, addCash)
-  const ltv = calculateLtv(loanAmount, propertyValue)
+  const loanAmount = Math.max(0, Number(body.LOAN_AMOUNT ?? 0))
+  const ltv = calculateLtv(mortgageBalance, propertyValue)
+  const cltv = calculateLtv(mortgageBalance + loanAmount, propertyValue)
 
   return {
     lp_campaign_id: process.env.LEADPROSPER_CAMPAIGN_ID,
@@ -106,6 +93,7 @@ function buildLeadPayload(body: RefinanceSubmitBody, ip: string, request: NextRe
     tcpa_text: FORM_TCPA_TEXT,
 
     ltv,
+    cltv,
     balance: mortgageBalance,
     loanamount: loanAmount,
     CRED_GRADE: mapCredGradeForLeadProsper(body.CRED_GRADE),
