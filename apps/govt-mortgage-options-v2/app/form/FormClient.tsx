@@ -824,7 +824,28 @@ function RefinanceForm() {
         });
         const result = await res.json();
         if (result.success && result.redirectUrl) {
-          trackArohaa("form_submit");
+          trackArohaa("form_submit", {
+            zip: fd.ZIP || fd.PROP_ZIP,
+            fields: {
+              first_name: fd.FNAME.trim(),
+              last_name: fd.LNAME.trim(),
+              email: fd.EMAIL.trim(),
+              phone: fd.PRI_PHON.replace(/\D/g, ""),
+              address: fd.ADDRESS.trim(),
+              city: fd.CITY.trim(),
+              state: fd.STATE,
+              zip: fd.ZIP || fd.PROP_ZIP,
+              prop_desc: fd.PROP_DESC,
+              prop_purp: fd.PROP_PURP || "PRIMARY",
+              est_val: String(fd.EST_VAL),
+              bal_one: String(fd.BAL_ONE),
+              cred_grade: fd.CRED_GRADE,
+              loan_purpose: fd.LOAN_PURPOSE,
+              annual_income: String(fd.ANNUAL_INCOME),
+              va_status: fd.VA_STATUS || "NO",
+              TrustedFormCertUrl: certEl || "",
+            },
+          });
           try {
             sessionStorage.setItem(AROHAA_SUBMITTED_KEY, "1");
           } catch {
