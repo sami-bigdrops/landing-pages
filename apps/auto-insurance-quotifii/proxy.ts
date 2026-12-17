@@ -33,6 +33,10 @@ export async function proxy(request: NextRequest) {
   const deniedPath = utmBlockConfig.deniedPath ?? "/access-denied"
   const { pathname } = request.nextUrl
 
+  if (pathname === "/unsubscribe" || pathname.startsWith("/unsubscribe/")) {
+    return NextResponse.next()
+  }
+
   const utmRedirect = await getUtmBlockRedirect(request, utmBlockConfig)
   if (utmRedirect) return utmRedirect
 
