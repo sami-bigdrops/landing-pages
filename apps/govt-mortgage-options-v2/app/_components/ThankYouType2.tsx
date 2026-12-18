@@ -143,16 +143,13 @@ export function ThankYouType2({
       return
     }
 
-    const tidValue = tracking.affId
-      ? `GMO_TY_PAGE_${tracking.affId}`
-      : "GMO_TY_PAGE"
     const sidValue = tracking.utmSource
       ? `GMO_TY_PAGE_${tracking.utmSource}`
       : "GMO_TY_PAGE"
 
     const params = new URLSearchParams()
-    params.set("tid", tidValue)
-    params.set("uid", tidValue)
+    params.set("tid", tracking.affId)
+    params.set("uid", tracking.affId)
     params.set("sid", sidValue)
     params.set("sub1", tracking.utmS1)
     params.set("zip", trimmed)
